@@ -1,32 +1,47 @@
 package sn.isi.biblio;
 
 import sn.isi.biblio.config.DatabaseConnection;
+import sn.isi.biblio.dao.AuthorDao;
+import sn.isi.biblio.dao.BookDao;
+import sn.isi.biblio.dao.CategoryDao;
+import sn.isi.biblio.dao.impl.AuthorDaoImpl;
+import sn.isi.biblio.dao.impl.BookDaoImpl;
+import sn.isi.biblio.dao.impl.CategoryDaoImpl;
+import sn.isi.biblio.service.AuthorService;
+import sn.isi.biblio.service.BookService;
+import sn.isi.biblio.service.CategoryService;
+import sn.isi.biblio.ui.ConsoleApp;
+import sn.isi.biblio.ui.InputReader;
 
 import java.sql.Connection;
-import java.sql.DatabaseMetaData;
-import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Scanner;
 
-/** Vérifie la connexion à la base et affiche les tables trouvées. */
 public class Main {
 
     public static void main(String[] args) {
+        // 1. Vérifier la connexion avant d'afficher le menu
         try (Connection cnx = DatabaseConnection.getConnection()) {
-            DatabaseMetaData meta = cnx.getMetaData();
-            System.out.println("Connecté à " + meta.getDatabaseProductName()
-                    + " " + meta.getDatabaseProductVersion());
-            System.out.println("URL : " + DatabaseConnection.getUrl());
-
-            System.out.println("Tables :");
-            try (ResultSet tables = meta.getTables(cnx.getCatalog(), cnx.getSchema(), "%", new String[]{"TABLE"})) {
-                while (tables.next()) {
-                    System.out.println("  - " + tables.getString("TABLE_NAME"));
-                }
-            }
+            System.out.println("Connecté à " + cnx.getMetaData().getDatabaseProductName()
+                    + " " + cnx.getMetaData().getDatabaseProductVersion());
         } catch (SQLException e) {
             System.err.println("Connexion impossible à " + DatabaseConnection.getUrl());
             System.err.println("Cause : " + e.getMessage());
             System.err.println("Vérifiez que la base est démarrée et que db.properties est correct.");
+            return;
         }
+
+        // 2. Assembler les couches : DAO -> services -> interface console
+        CategoryDao categoryDao = new CategoryDaoImpl();
+        AuthorDao authorDao = new AuthorDaoImpl();
+        BookDao bookDao = new BookDaoImpl();
+
+        ConsoleApp app = new ConsoleApp(
+                new InputReader(new Scanner(System.in)),
+                new CategoryService(categoryDao),
+                new AuthorService(authorDao, bookDao),
+                new BookService(bookDao, categoryDao, authorDao));
+
+        app.run();
     }
 }

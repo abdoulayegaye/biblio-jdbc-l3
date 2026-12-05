@@ -33,23 +33,3 @@ CREATE TABLE book (
     author_id        INT NOT NULL REFERENCES author(id),
     CHECK (available_copies BETWEEN 0 AND total_copies)
 );
-
-CREATE TABLE student (
-    id             SERIAL PRIMARY KEY,
-    student_number VARCHAR(20)  NOT NULL UNIQUE,
-    last_name      VARCHAR(100) NOT NULL,
-    first_name     VARCHAR(100) NOT NULL,
-    email          VARCHAR(150) NOT NULL UNIQUE,
-    program        VARCHAR(100),
-    level          VARCHAR(2) CHECK (level IN ('L1','L2','L3','M1','M2'))
-);
-
-CREATE TABLE loan (
-    id          SERIAL PRIMARY KEY,
-    student_id  INT  NOT NULL REFERENCES student(id),
-    book_id     INT  NOT NULL REFERENCES book(id),
-    loan_date   DATE NOT NULL DEFAULT CURRENT_DATE,
-    due_date    DATE NOT NULL,
-    return_date DATE,
-    penalty     INT DEFAULT 0
-);

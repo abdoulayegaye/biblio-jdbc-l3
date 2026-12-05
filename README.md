@@ -1,9 +1,10 @@
-# BiblioJDBCL3 – Configuration et connexion à la base
+# BiblioJDBCL3 – Catégories, auteurs et livres
 
-Point de départ du projet de gestion d'une bibliothèque universitaire en **JDBC pur**
-(pas de JPA, pas d'Hibernate), avec **PostgreSQL** ou **MySQL**.
+Gestion d'une bibliothèque universitaire en **JDBC pur** (pas de JPA, pas d'Hibernate),
+avec **PostgreSQL** ou **MySQL**.
 
-Cette branche ne contient que la configuration de la base, la connexion JDBC et Docker Compose.
+Cette branche couvre la configuration de la base et la gestion des **catégories**, des **auteurs**
+et des **livres**. Les étudiants, les emprunts et les statistiques viendront dans une séance suivante.
 
 Projet de Licence 3 – Abdoulaye GAYE, Software Engineer, DevOps.
 
@@ -47,43 +48,52 @@ cp src/main/resources/db.properties.example src/main/resources/db.properties
 `db.properties` n'est pas versionné (voir `.gitignore`). Pour passer à MySQL, il suffit de changer `db.url` :
 le code Java ne change pas, les deux drivers sont déjà dans le `pom.xml`.
 
-## 3. Tester la connexion
+## 3. Compiler et lancer
 
 ```bash
-mvn compile exec:java
+mvn clean package                     # compile et produit target/biblio-jdbc-l3.jar
+mvn exec:java                         # lance l'application depuis Maven
+java -jar target/biblio-jdbc-l3.jar   # ou lance le jar exécutable
 ```
 
-Si tout va bien, le programme affiche la base utilisée et la liste des tables :
+## Fonctionnalités
 
-```text
-Connecté à PostgreSQL 16.x
-URL : jdbc:postgresql://localhost:5432/biblio_l3
-Tables :
-  - author
-  - book
-  - category
-  - loan
-  - student
-```
+| Menu | Actions |
+| --- | --- |
+| Catégories | lister (avec nombre de livres), ajouter, renommer, supprimer |
+| Auteurs | lister, rechercher par nom, livres d'un auteur, ajouter, modifier, supprimer |
+| Livres | lister (10 par page), rechercher, livres d'une catégorie, détail, ajouter, modifier, supprimer |
 
-Sinon, il affiche la cause de l'erreur (base arrêtée, mauvais mot de passe, mauvaise URL...).
+## Règles métier
+
+| Règle | Où |
+| --- | --- |
+| Libellé de catégorie unique | `CategoryService.create` / `rename` |
+| ISBN unique | `BookService.create` / `update` |
+| Nombre de pages positif, nombre d'exemplaires non négatif | `BookService.checkNumbers` |
+| Suppression refusée : catégorie ou auteur ayant encore des livres | `CategoryService.delete`, `AuthorService.delete` |
 
 ## Structure
 
 ```text
 biblio-jdbc-l3/
-├── pom.xml                      drivers PostgreSQL et MySQL
-├── docker-compose.yml           services postgres et mysql
+├── pom.xml
+├── docker-compose.yml
 ├── sql/
 │   ├── schema-postgres.sql
 │   ├── schema-mysql.sql
-│   └── data.sql                 5 catégories, 10 auteurs, 30 livres, 15 étudiants, 20 emprunts
+│   └── data.sql                 5 catégories, 10 auteurs, 30 livres
 └── src/main/
     ├── java/sn/isi/biblio/
-    │   ├── Main.java            teste la connexion et liste les tables
-    │   └── config/              DatabaseConnection (lit db.properties)
+    │   ├── Main.java            assemble DAO -> services -> console
+    │   ├── config/              DatabaseConnection (lit db.properties)
+    │   ├── model/               Category, Author, Book
+    │   ├── dao/                 interfaces (GenericDao, CategoryDao, AuthorDao, BookDao)
+    │   ├── dao/impl/            implémentations JDBC (PreparedStatement, try-with-resources)
+    │   ├── service/             règles métier
+    │   ├── ui/                  menus console
+    │   └── exception/           DaoException, BusinessRuleException
     └── resources/               db.properties(.example)
 ```
 
-`DatabaseConnection.getConnection()` ouvre une **nouvelle** connexion à chaque appel : l'appelant la ferme
-avec un try-with-resources.
+Chaque couche n'appelle que celle du dessous : **ui → service → dao → base**. Aucune requête SQL hors de `dao/impl`.
