@@ -6,9 +6,13 @@ import sn.isi.biblio.exception.DaoException;
 import sn.isi.biblio.model.Author;
 import sn.isi.biblio.model.Book;
 import sn.isi.biblio.model.Category;
+import sn.isi.biblio.model.Loan;
+import sn.isi.biblio.model.Student;
 import sn.isi.biblio.service.AuthorService;
 import sn.isi.biblio.service.BookService;
 import sn.isi.biblio.service.CategoryService;
+import sn.isi.biblio.service.LoanService;
+import sn.isi.biblio.service.StudentService;
 
 import java.util.List;
 
@@ -19,13 +23,17 @@ public class ConsoleApp {
     private final CategoryService categoryService;
     private final AuthorService authorService;
     private final BookService bookService;
+    private final StudentService studentService;
+    private final LoanService loanService;
 
     public ConsoleApp(InputReader in, CategoryService categoryService, AuthorService authorService,
-                      BookService bookService) {
+                      BookService bookService, StudentService studentService, LoanService loanService) {
         this.in = in;
         this.categoryService = categoryService;
         this.authorService = authorService;
         this.bookService = bookService;
+        this.studentService = studentService;
+        this.loanService = loanService;
     }
 
     public void run() {
@@ -34,11 +42,15 @@ public class ConsoleApp {
             System.out.println("1. Catégories");
             System.out.println("2. Auteurs");
             System.out.println("3. Livres");
+            System.out.println("4. Étudiants");
+            System.out.println("5. Emprunts");
             System.out.println("0. Quitter");
             switch (in.readLine("Votre choix : ")) {
                 case "1" -> categoriesMenu();
                 case "2" -> authorsMenu();
                 case "3" -> booksMenu();
+                case "4" -> studentsMenu();
+                case "5" -> loansMenu();
                 case "0" -> {
                     System.out.println("Au revoir !");
                     return;
@@ -238,6 +250,110 @@ public class ConsoleApp {
         System.out.println("Éditeur      : " + (b.getPublisher() != null ? b.getPublisher() : "-"));
         System.out.println("Pages        : " + (b.getPageCount() != null ? b.getPageCount() : "-"));
         System.out.println("Exemplaires  : " + b.getAvailableCopies() + " disponible(s) / " + b.getTotalCopies());
+    }
+
+    // =================================================================== Étudiants
+
+    private void studentsMenu() {
+        while (true) {
+            title("Étudiants");
+            System.out.println("1. Lister");
+            System.out.println("2. Rechercher par matricule");
+            System.out.println("3. Rechercher par nom");
+            System.out.println("4. Historique des emprunts");
+            System.out.println("5. Ajouter");
+            System.out.println("6. Modifier");
+            System.out.println("7. Supprimer");
+            System.out.println("0. Retour");
+            String choice = in.readLine("Votre choix : ");
+            if (choice.equals("0")) {
+                return;
+            }
+            safely(() -> {
+                switch (choice) {
+                    case "1" -> printList(studentService.findAll());
+                    case "2" -> System.out.println(studentService.getByStudentNumber(in.readRequired("Matricule : ")));
+                    case "3" -> printList(studentService.searchByName(in.readRequired("Nom (ou partie du nom) : ")));
+                    case "4" -> printList(loanService.historyOf(in.readInt("Id de l'étudiant : ")));
+                    case "5" -> {
+                        Student s = studentService.create(
+                                in.readRequired("Matricule : "),
+                                in.readRequired("Nom : "),
+                                in.readRequired("Prénom : "),
+                                in.readRequired("Email : "),
+                                in.readLine("Filière : "),
+                                in.readRequired("Niveau (L1, L2, L3, M1, M2) : "));
+                        ok("Étudiant créé : " + s);
+                    }
+                    case "6" -> {
+                        int id = in.readInt("Id de l'étudiant : ");
+                        Student s = studentService.get(id);
+                        studentService.update(id,
+                                in.readWithDefault("Matricule", s.getStudentNumber()),
+                                in.readWithDefault("Nom", s.getLastName()),
+                                in.readWithDefault("Prénom", s.getFirstName()),
+                                in.readWithDefault("Email", s.getEmail()),
+                                in.readWithDefault("Filière", s.getProgram()),
+                                in.readWithDefault("Niveau", s.getLevel()));
+                        ok("Étudiant modifié.");
+                    }
+                    case "7" -> {
+                        int id = in.readInt("Id de l'étudiant à supprimer : ");
+                        if (in.confirm("Confirmer la suppression")) {
+                            studentService.delete(id);
+                            ok("Étudiant supprimé.");
+                        }
+                    }
+                    default -> System.out.println("Choix invalide.");
+                }
+            });
+        }
+    }
+
+    // =================================================================== Emprunts
+
+    private void loansMenu() {
+        while (true) {
+            title("Emprunts (aujourd'hui : " + loanService.today() + ")");
+            System.out.println("1. Nouvel emprunt");
+            System.out.println("2. Enregistrer un retour");
+            System.out.println("3. Emprunts en cours");
+            System.out.println("4. Emprunts en retard");
+            System.out.println("0. Retour");
+            String choice = in.readLine("Votre choix : ");
+            if (choice.equals("0")) {
+                return;
+            }
+            safely(() -> {
+                switch (choice) {
+                    case "1" -> {
+                        Student s = studentService.getByStudentNumber(in.readRequired("Matricule de l'étudiant : "));
+                        System.out.println("Étudiant : " + s.getFullName());
+                        int bookId = in.readInt("Id du livre : ");
+                        Loan loan = loanService.borrowBook(s.getId(), bookId);
+                        ok("Emprunt enregistré. Retour prévu le " + loan.getDueDate() + ".");
+                    }
+                    case "2" -> {
+                        printList(loanService.activeLoans());
+                        Loan loan = loanService.returnBook(in.readInt("Id de l'emprunt : "));
+                        ok("Retour enregistré." + (loan.getPenalty() > 0
+                                ? " Pénalité de retard : " + loan.getPenalty() + " FCFA."
+                                : " Aucun retard."));
+                    }
+                    case "3" -> printList(loanService.activeLoans());
+                    case "4" -> {
+                        List<Loan> overdue = loanService.overdueLoans();
+                        if (overdue.isEmpty()) {
+                            System.out.println("(aucun emprunt en retard)");
+                        }
+                        for (Loan l : overdue) {
+                            System.out.println(l + " | " + l.daysLate(loanService.today()) + " jour(s) de retard");
+                        }
+                    }
+                    default -> System.out.println("Choix invalide.");
+                }
+            });
+        }
     }
 
     // =================================================================== Outils d'affichage

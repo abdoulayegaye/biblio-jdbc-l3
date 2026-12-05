@@ -35,3 +35,25 @@ CREATE TABLE book (
     FOREIGN KEY (category_id) REFERENCES category(id),
     FOREIGN KEY (author_id)   REFERENCES author(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE student (
+    id             INT AUTO_INCREMENT PRIMARY KEY,
+    student_number VARCHAR(20)  NOT NULL UNIQUE,
+    last_name      VARCHAR(100) NOT NULL,
+    first_name     VARCHAR(100) NOT NULL,
+    email          VARCHAR(150) NOT NULL UNIQUE,
+    program        VARCHAR(100),
+    level          VARCHAR(2) CHECK (level IN ('L1','L2','L3','M1','M2'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE loan (
+    id          INT AUTO_INCREMENT PRIMARY KEY,
+    student_id  INT  NOT NULL,
+    book_id     INT  NOT NULL,
+    loan_date   DATE NOT NULL DEFAULT (CURRENT_DATE),
+    due_date    DATE NOT NULL,
+    return_date DATE,
+    penalty     INT DEFAULT 0,
+    FOREIGN KEY (student_id) REFERENCES student(id),
+    FOREIGN KEY (book_id)    REFERENCES book(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -59,8 +59,23 @@ public class BookDaoImpl implements BookDao {
 
     @Override
     public Optional<Book> findById(Integer id) {
-        List<Book> books = query(SELECT + " WHERE b.id = ?", id);
-        return books.isEmpty() ? Optional.empty() : Optional.of(books.get(0));
+        try (Connection cnx = DatabaseConnection.getConnection()) {
+            return findById(cnx, id);
+        } catch (SQLException e) {
+            throw new DaoException("Impossible de lire le livre", e);
+        }
+    }
+
+    @Override
+    public Optional<Book> findById(Connection cnx, int bookId) {
+        try (PreparedStatement ps = cnx.prepareStatement(SELECT + " WHERE b.id = ?")) {
+            ps.setInt(1, bookId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(mapRow(rs)) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new DaoException("Impossible de lire le livre", e);
+        }
     }
 
     @Override
@@ -152,6 +167,29 @@ public class BookDaoImpl implements BookDao {
             return ps.executeUpdate() == 1;
         } catch (SQLException e) {
             throw new DaoException("Impossible de supprimer le livre", e);
+        }
+    }
+
+    @Override
+    public boolean decrementAvailableCopies(Connection cnx, int bookId) {
+        // La condition "available_copies > 0" rend l'opération sûre même si deux emprunts arrivent en même temps
+        String sql = "UPDATE book SET available_copies = available_copies - 1 WHERE id = ? AND available_copies > 0";
+        try (PreparedStatement ps = cnx.prepareStatement(sql)) {
+            ps.setInt(1, bookId);
+            return ps.executeUpdate() == 1;
+        } catch (SQLException e) {
+            throw new DaoException("Impossible de mettre à jour le stock", e);
+        }
+    }
+
+    @Override
+    public boolean incrementAvailableCopies(Connection cnx, int bookId) {
+        String sql = "UPDATE book SET available_copies = available_copies + 1 WHERE id = ? AND available_copies < total_copies";
+        try (PreparedStatement ps = cnx.prepareStatement(sql)) {
+            ps.setInt(1, bookId);
+            return ps.executeUpdate() == 1;
+        } catch (SQLException e) {
+            throw new DaoException("Impossible de mettre à jour le stock", e);
         }
     }
 

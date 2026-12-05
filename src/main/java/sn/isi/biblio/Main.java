@@ -4,12 +4,18 @@ import sn.isi.biblio.config.DatabaseConnection;
 import sn.isi.biblio.dao.AuthorDao;
 import sn.isi.biblio.dao.BookDao;
 import sn.isi.biblio.dao.CategoryDao;
+import sn.isi.biblio.dao.LoanDao;
+import sn.isi.biblio.dao.StudentDao;
 import sn.isi.biblio.dao.impl.AuthorDaoImpl;
 import sn.isi.biblio.dao.impl.BookDaoImpl;
 import sn.isi.biblio.dao.impl.CategoryDaoImpl;
+import sn.isi.biblio.dao.impl.LoanDaoImpl;
+import sn.isi.biblio.dao.impl.StudentDaoImpl;
 import sn.isi.biblio.service.AuthorService;
 import sn.isi.biblio.service.BookService;
 import sn.isi.biblio.service.CategoryService;
+import sn.isi.biblio.service.LoanService;
+import sn.isi.biblio.service.StudentService;
 import sn.isi.biblio.ui.ConsoleApp;
 import sn.isi.biblio.ui.InputReader;
 
@@ -35,12 +41,16 @@ public class Main {
         CategoryDao categoryDao = new CategoryDaoImpl();
         AuthorDao authorDao = new AuthorDaoImpl();
         BookDao bookDao = new BookDaoImpl();
+        StudentDao studentDao = new StudentDaoImpl();
+        LoanDao loanDao = new LoanDaoImpl();
 
         ConsoleApp app = new ConsoleApp(
                 new InputReader(new Scanner(System.in)),
                 new CategoryService(categoryDao),
                 new AuthorService(authorDao, bookDao),
-                new BookService(bookDao, categoryDao, authorDao));
+                new BookService(bookDao, categoryDao, authorDao, loanDao),
+                new StudentService(studentDao, loanDao),
+                new LoanService(loanDao, bookDao, studentDao));
 
         app.run();
     }

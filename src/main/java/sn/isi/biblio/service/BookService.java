@@ -3,6 +3,7 @@ package sn.isi.biblio.service;
 import sn.isi.biblio.dao.AuthorDao;
 import sn.isi.biblio.dao.BookDao;
 import sn.isi.biblio.dao.CategoryDao;
+import sn.isi.biblio.dao.LoanDao;
 import sn.isi.biblio.exception.BusinessRuleException;
 import sn.isi.biblio.model.Author;
 import sn.isi.biblio.model.Book;
@@ -17,11 +18,13 @@ public class BookService {
     private final BookDao bookDao;
     private final CategoryDao categoryDao;
     private final AuthorDao authorDao;
+    private final LoanDao loanDao;
 
-    public BookService(BookDao bookDao, CategoryDao categoryDao, AuthorDao authorDao) {
+    public BookService(BookDao bookDao, CategoryDao categoryDao, AuthorDao authorDao, LoanDao loanDao) {
         this.bookDao = bookDao;
         this.categoryDao = categoryDao;
         this.authorDao = authorDao;
+        this.loanDao = loanDao;
     }
 
     public Book create(String isbn, String title, Integer publicationYear, String publisher, Integer pageCount,
@@ -48,13 +51,19 @@ public class BookService {
                 });
         checkNumbers(pageCount, totalCopies);
 
+        // Les exemplaires actuellement empruntés restent empruntés : on recalcule le disponible.
+        int borrowed = book.getTotalCopies() - book.getAvailableCopies();
+        if (totalCopies < borrowed) {
+            throw new BusinessRuleException("Impossible : " + borrowed + " exemplaire(s) sont actuellement empruntés.");
+        }
+
         book.setIsbn(cleanIsbn);
         book.setTitle(Validation.required(title, "titre"));
         book.setPublicationYear(publicationYear);
         book.setPublisher(Validation.optional(publisher));
         book.setPageCount(pageCount);
         book.setTotalCopies(totalCopies);
-        book.setAvailableCopies(totalCopies);   // pas encore d'emprunts : tous les exemplaires sont en rayon
+        book.setAvailableCopies(totalCopies - borrowed);
         book.setCategory(category(categoryId));
         book.setAuthor(author(authorId));
         bookDao.update(book);
@@ -62,6 +71,9 @@ public class BookService {
 
     public void delete(int id) {
         get(id);
+        if (loanDao.countActiveByBook(id) > 0) {
+            throw new BusinessRuleException("Suppression refusée : ce livre a un emprunt en cours.");
+        }
         bookDao.deleteById(id);
     }
 
