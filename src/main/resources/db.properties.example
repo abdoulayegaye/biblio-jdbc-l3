@@ -1,0 +1,12 @@
+# Copier ce fichier en db.properties (même dossier) puis adapter les valeurs.
+# db.properties n'est pas versionné (voir .gitignore).
+
+# --- PostgreSQL ---
+db.url=jdbc:postgresql://localhost:5432/biblio_l3
+db.user=biblio
+db.password=biblio
+
+# --- MySQL (décommenter et commenter le bloc PostgreSQL) ---
+# db.url=jdbc:mysql://localhost:3306/biblio_l3?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+# db.user=biblio
+# db.password=biblio

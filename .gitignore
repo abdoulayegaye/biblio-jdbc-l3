@@ -1,0 +1,15 @@
+target/
+*.class
+*.log
+
+# Identifiants de connexion locaux
+src/main/resources/db.properties
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+.DS_Store
