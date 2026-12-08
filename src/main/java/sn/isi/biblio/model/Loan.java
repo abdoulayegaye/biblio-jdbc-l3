@@ -1,8 +1,15 @@
 package sn.isi.biblio.model;
 
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
+@Getter
+@Setter
+@NoArgsConstructor
 public class Loan {
 
     /** Durée d'un emprunt, en jours. */
@@ -17,9 +24,6 @@ public class Loan {
     private LocalDate dueDate;
     private LocalDate returnDate;
     private int penalty;
-
-    public Loan() {
-    }
 
     /** Nouvel emprunt démarrant à la date donnée, échéance à +14 jours. */
     public Loan(Student student, Book book, LocalDate loanDate) {
@@ -49,27 +53,6 @@ public class Loan {
     public int computePenalty(LocalDate returnedOn) {
         return (int) daysLate(returnedOn) * PENALTY_PER_DAY;
     }
-
-    public Integer getId() { return id; }
-    public void setId(Integer id) { this.id = id; }
-
-    public Student getStudent() { return student; }
-    public void setStudent(Student student) { this.student = student; }
-
-    public Book getBook() { return book; }
-    public void setBook(Book book) { this.book = book; }
-
-    public LocalDate getLoanDate() { return loanDate; }
-    public void setLoanDate(LocalDate loanDate) { this.loanDate = loanDate; }
-
-    public LocalDate getDueDate() { return dueDate; }
-    public void setDueDate(LocalDate dueDate) { this.dueDate = dueDate; }
-
-    public LocalDate getReturnDate() { return returnDate; }
-    public void setReturnDate(LocalDate returnDate) { this.returnDate = returnDate; }
-
-    public int getPenalty() { return penalty; }
-    public void setPenalty(int penalty) { this.penalty = penalty; }
 
     @Override
     public String toString() {

@@ -1,9 +1,53 @@
-# Démarre une base prête à l'emploi : schéma + données chargés au premier démarrage.
+# =============================================================================
+# BIBLIO-JDBC-L3 — Base de données de développement
+# =============================================================================
 #
-#   PostgreSQL (par défaut) : docker compose up -d postgres
-#   MySQL                   : docker compose up -d mysql
+# Au PREMIER démarrage, PostgreSQL/MySQL exécute automatiquement dans l'ordre :
+#   01-schema.sql  →  crée les tables (category, author, book, student, loan)
+#   02-data.sql    →  insère 5 catégories, 10 auteurs, 30 livres, 15 étudiants, 20 emprunts
 #
-# Pour repartir d'une base vide : docker compose down -v
+# Aux démarrages suivants, les scripts sont ignorés (volume de données non vide).
+#
+# -----------------------------------------------------------------------------
+# COMMANDES ESSENTIELLES
+# -----------------------------------------------------------------------------
+#
+# Démarrer PostgreSQL (choix recommandé) :
+#   docker compose up -d postgres
+#
+# Démarrer MySQL à la place :
+#   docker compose up -d mysql
+#
+# Vérifier que le conteneur est bien lancé :
+#   docker ps
+#
+# Consulter les logs (utile si le conteneur ne démarre pas) :
+#   docker logs biblio-postgres
+#   docker logs biblio-mysql
+#
+# Arrêter le conteneur SANS supprimer les données :
+#   docker compose down
+#   → le volume est conservé, les données survivent au redémarrage
+#
+# Arrêter ET supprimer toutes les données (repartir de zéro) :
+#   docker compose down -v
+#   → le volume est supprimé, les scripts SQL seront réexécutés au prochain up
+#
+# Se connecter à la base en ligne de commande :
+#   docker exec -it biblio-postgres psql -U biblio -d biblio_l3   (PostgreSQL)
+#   docker exec -it biblio-mysql mysql -u biblio -pbiblio biblio_l3  (MySQL)
+#
+# Vérifier que les tables existent (PostgreSQL) :
+#   docker exec -it biblio-postgres psql -U biblio -d biblio_l3 -c "\dt"
+#
+# Compter les lignes provisionnées (PostgreSQL) :
+#   docker exec -it biblio-postgres psql -U biblio -d biblio_l3 \
+#     -c "SELECT 'category' AS table, COUNT(*) FROM category
+#         UNION ALL SELECT 'author',  COUNT(*) FROM author
+#         UNION ALL SELECT 'book',    COUNT(*) FROM book
+#         UNION ALL SELECT 'student', COUNT(*) FROM student
+#         UNION ALL SELECT 'loan',    COUNT(*) FROM loan;"
+# =============================================================================
 
 services:
   postgres:
